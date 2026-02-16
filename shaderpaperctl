@@ -1,0 +1,34 @@
+#!/bin/bash
+# shaderpaper IPC client
+
+SOCK_PATH="${XDG_RUNTIME_DIR}/shaderpaper.sock"
+
+if [ ! -S "$SOCK_PATH" ]; then
+    echo "shaderpaper is not running (socket not found)" >&2
+    exit 1
+fi
+
+if [ $# -eq 0 ]; then
+    echo "Usage: shaderpaperctl <command> [args...]"
+    echo ""
+    echo "Commands:"
+    echo "  shader <monitor> <path> [mode]  - Change shader"
+    echo "  pause                           - Pause rendering"
+    echo "  resume                          - Resume rendering"
+    echo "  reload                          - Reload config"
+    echo "  fps <value>                     - Change target FPS"
+    exit 0
+fi
+
+python3 -c "
+import socket
+s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+s.connect('$SOCK_PATH')
+s.sendall(b'$*\n')
+s.settimeout(1)
+try:
+    print(s.recv(1024).decode(), end='')
+except:
+    pass
+s.close()
+"
