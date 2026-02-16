@@ -1,0 +1,50 @@
+# shaderpaper configuration
+# Default location: ~/.config/shaderpaper/shaderpaper.conf
+#
+# Generate this file automatically:
+#   shaderpaper --init
+#
+# List available monitors:
+#   shaderpaper --list-monitors
+
+# ── Global settings ──────────────────────────────────────────────
+
+# Target framerate (1-240)
+fps = 60
+
+# ── Monitor configuration ────────────────────────────────────────
+#
+# Syntax:
+#   monitor = <name>, <shader_path>, [mode]
+#
+# Fields:
+#   name         Monitor name (e.g. DP-1, HDMI-A-1) or * for all monitors
+#   shader_path  Path to a shader file (Shadertoy format by default)
+#                For raw mode: vertex_path:fragment_path
+#   mode         Optional: "shadertoy" (default) or "raw"
+#
+# Use 'shaderpaper --list-monitors' to find your monitor names.
+
+# Apply one shader to all monitors:
+monitor = *, gradient_wave.glsl
+
+# Or target specific monitors (these override the wildcard):
+# monitor = DP-1, ~/shaders/plasma.glsl
+# monitor = HDMI-A-1, ~/shaders/waves.glsl
+
+# Raw GLSL mode (provide your own vertex + fragment shaders):
+# monitor = DP-2, ~/shaders/vert.glsl:~/shaders/frag.glsl, raw
+
+# ── IPC commands (via shaderpaperctl) ────────────────────────────
+#
+# Change shader at runtime:
+#   shaderpaperctl shader DP-1 ~/shaders/new_shader.glsl
+#   shaderpaperctl shader DP-1 ~/shaders/vert.glsl:frag.glsl raw
+#
+# Control playback:
+#   shaderpaperctl pause
+#   shaderpaperctl resume
+#   shaderpaperctl fps 30
+#
+# Reload this config file:
+#   shaderpaperctl reload
