@@ -23,9 +23,14 @@ public:
 
     LayerSurface* layerSurface() const { return m_layerSurface.get(); }
     void createLayerSurface();
+    void destroyLayerSurface();
 
     void setShaderProgram(std::unique_ptr<ShaderProgram> program);
+    std::unique_ptr<ShaderProgram> takeShaderProgram();
     ShaderProgram* shaderProgram() const { return m_shaderProgram.get(); }
+
+    bool isDisconnected() const { return m_disconnected; }
+    void setDisconnected();
 
     bool needsFrame() const { return m_needsFrame; }
     void setNeedsFrame(bool v) { m_needsFrame = v; }
@@ -58,4 +63,5 @@ private:
     std::unique_ptr<LayerSurface> m_layerSurface;
     std::unique_ptr<ShaderProgram> m_shaderProgram;
     bool m_needsFrame = true;
+    bool m_disconnected = false;
 };

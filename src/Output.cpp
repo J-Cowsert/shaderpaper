@@ -32,8 +32,26 @@ void Output::createLayerSurface() {
     m_layerSurface->create();
 }
 
+void Output::destroyLayerSurface() {
+    m_layerSurface.reset();
+    m_needsFrame = false;
+}
+
+void Output::setDisconnected() {
+    destroyLayerSurface();
+    if (m_output) {
+        wl_output_destroy(m_output);
+        m_output = nullptr;
+    }
+    m_disconnected = true;
+}
+
 void Output::setShaderProgram(std::unique_ptr<ShaderProgram> program) {
     m_shaderProgram = std::move(program);
+}
+
+std::unique_ptr<ShaderProgram> Output::takeShaderProgram() {
+    return std::move(m_shaderProgram);
 }
 
 void Output::render() {
@@ -66,7 +84,14 @@ void Output::outputMode(void* data, wl_output*, uint32_t flags,
     self->m_refreshRate = refresh;
 }
 
-void Output::outputDone(void*, wl_output*) {}
+void Output::outputDone(void* data, wl_output*) {
+    auto* self = static_cast<Output*>(data);
+    // If we don't have a layer surface yet and the renderer is ready,
+    // this is a hotplugged or DPMS-resumed output — initialize it
+    if (!self->m_layerSurface && self->m_compositor->renderer()) {
+        self->m_compositor->outputReady(self);
+    }
+}
 
 void Output::outputScale(void* data, wl_output*, int32_t factor) {
     auto* self = static_cast<Output*>(data);
