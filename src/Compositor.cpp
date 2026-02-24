@@ -2,6 +2,7 @@
 #include "Output.hpp"
 #include "Renderer.hpp"
 #include "Config.hpp"
+#include "ShaderProgram.hpp"
 #include "LayerSurface.hpp"
 
 #include <cstring>
@@ -154,11 +155,61 @@ void Compositor::addOutput(uint32_t name, wl_output* wlOutput) {
 }
 
 void Compositor::removeOutput(uint32_t name) {
-    m_outputs.erase(
-        std::remove_if(m_outputs.begin(), m_outputs.end(),
-            [name](const std::unique_ptr<Output>& o) { return o->name() == name; }),
-        m_outputs.end()
-    );
+    auto it = std::find_if(m_outputs.begin(), m_outputs.end(),
+        [name](const std::unique_ptr<Output>& o) { return o->name() == name; });
+    if (it != m_outputs.end()) {
+        fprintf(stderr, "Output disconnected: %s\n", (*it)->outputName().c_str());
+        (*it)->setDisconnected();
+    }
+}
+
+void Compositor::outputReady(Output* output) {
+    if (!m_renderer)
+        return;
+
+    // Check if a disconnected output with the same name exists (zombie from DPMS off)
+    for (auto it = m_outputs.begin(); it != m_outputs.end(); ++it) {
+        if (it->get() != output &&
+            (*it)->isDisconnected() &&
+            (*it)->outputName() == output->outputName()) {
+            // Transfer the shader program from the zombie
+            auto shader = (*it)->takeShaderProgram();
+            if (shader)
+                output->setShaderProgram(std::move(shader));
+            // Remove the zombie
+            m_outputs.erase(it);
+            break;
+        }
+    }
+
+    // Create layer surface for the new/reconnected output
+    output->createLayerSurface();
+
+    // If no shader was inherited from a zombie, apply from config
+    if (!output->shaderProgram())
+        applyConfigForOutput(output);
+
+    fprintf(stderr, "Output ready: %s\n", output->outputName().c_str());
+}
+
+void Compositor::applyConfigForOutput(Output* output) {
+    if (!m_config)
+        return;
+    const auto* mc = m_config->findMonitor(output->outputName());
+    if (!mc)
+        return;
+
+    auto program = std::make_unique<ShaderProgram>(m_renderer.get());
+    if (mc->mode == "raw") {
+        auto colon = mc->shaderPath.find(':');
+        if (colon != std::string::npos)
+            program->loadRaw(mc->shaderPath.substr(0, colon), mc->shaderPath.substr(colon + 1));
+        else
+            program->loadRaw("", mc->shaderPath);
+    } else {
+        program->loadShadertoy(mc->shaderPath);
+    }
+    output->setShaderProgram(std::move(program));
 }
 
 void Compositor::registryGlobal(void* data, wl_registry* registry,

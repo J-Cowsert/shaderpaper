@@ -138,25 +138,7 @@ static bool discoverMonitors(std::vector<DiscoveredOutput>& out) {
 
 static void applyConfig(Compositor* compositor, Config* config) {
     for (auto& output : compositor->outputs()) {
-        const auto* mc = config->findMonitor(output->outputName());
-        if (!mc) continue;
-
-        auto program = std::make_unique<ShaderProgram>(compositor->renderer());
-
-        if (mc->mode == "raw") {
-            auto colon = mc->shaderPath.find(':');
-            if (colon != std::string::npos) {
-                std::string vert = mc->shaderPath.substr(0, colon);
-                std::string frag = mc->shaderPath.substr(colon + 1);
-                program->loadRaw(vert, frag);
-            } else {
-                program->loadRaw("", mc->shaderPath);
-            }
-        } else {
-            program->loadShadertoy(mc->shaderPath);
-        }
-
-        output->setShaderProgram(std::move(program));
+        compositor->applyConfigForOutput(output.get());
     }
 }
 

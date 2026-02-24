@@ -31,6 +31,8 @@ public:
 
     void addOutput(uint32_t name, wl_output* output);
     void removeOutput(uint32_t name);
+    void outputReady(Output* output);
+    void applyConfigForOutput(Output* output);
     const std::vector<std::unique_ptr<Output>>& outputs() const { return m_outputs; }
 
     void setConfig(Config* config) { m_config = config; }
