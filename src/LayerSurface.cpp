@@ -92,7 +92,7 @@ void LayerSurface::layerSurfaceConfigure(void* data,
 
 void LayerSurface::layerSurfaceClosed(void* data, zwlr_layer_surface_v1*) {
     auto* self = static_cast<LayerSurface*>(data);
-    self->m_compositor->stop();
+    self->m_output->destroyLayerSurface();
 }
 
 void LayerSurface::frameCallback(void* data, wl_callback* callback, uint32_t) {
